@@ -12,6 +12,9 @@ import designationRoutes from './routes/designation.routes.js';
 import dashboardRoutes from './routes/dashboard.routes.js';
 import { notFoundHandler, errorHandler, ApiError } from './middlewares/error.middleware.js';
 import { getCookieName } from './utils/generateToken.js';
+import mongoose from 'mongoose';
+import { connectDatabase } from './config/database.js';
+
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -85,7 +88,28 @@ export const createApp = () => {
       timestamp: new Date().toISOString(),
     });
   });
+  app.use('/api/auth', authRoutes);
+app.use('/api/employees', employeeRoutes);
+let dbPromise;
 
+app.use('/api', async (req, res, next) => {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      if (!dbPromise) {
+        dbPromise = connectDatabase().finally(() => {
+          dbPromise = undefined;
+        });
+      }
+
+      await dbPromise;
+    }
+
+    next();
+  } catch (error) {
+    console.error('MongoDB connection failed:', error.message);
+    next(new ApiError(503, 'Database connection failed'));
+  }
+});
   app.use('/api/auth', authRoutes);
   app.use('/api/employees', employeeRoutes);
   app.use('/api/departments', departmentRoutes);
