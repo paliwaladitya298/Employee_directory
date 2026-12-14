@@ -1,4 +1,4 @@
-# Clarigo People — Full-Stack Employee Directory (MERN)
+# 4Knight People — Full-Stack Employee Directory (MERN)
 
 A production-ready internal Employee Directory application built with **MongoDB, Express.js, React (Vite), and Node.js**, styled with **Tailwind CSS** and featuring role-based access control (**Admin** & **Employee**), HTTP-only JWT cookie authentication, server-side search/filtering/sorting/pagination, Cloudinary profile photo uploads, and CSV export.
 
