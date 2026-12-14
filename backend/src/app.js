@@ -88,28 +88,24 @@ export const createApp = () => {
       timestamp: new Date().toISOString(),
     });
   });
-  app.use('/api/auth', authRoutes);
-app.use('/api/employees', employeeRoutes);
-let dbPromise;
 
-app.use('/api', async (req, res, next) => {
-  try {
-    if (mongoose.connection.readyState !== 1) {
-      if (!dbPromise) {
-        dbPromise = connectDatabase().finally(() => {
+  // Wait for a shared connection before dispatching any database-backed route.
+  let dbPromise;
+  app.use('/api', async (_req, _res, next) => {
+    try {
+      if (mongoose.connection.readyState !== 1) {
+        dbPromise ??= connectDatabase().finally(() => {
           dbPromise = undefined;
         });
+        await dbPromise;
       }
-
-      await dbPromise;
+      return next();
+    } catch (error) {
+      console.error('MongoDB connection failed:', error.name, error.code);
+      return next(new ApiError(503, 'Database connection failed'));
     }
+  });
 
-    next();
-  } catch (error) {
-    console.error('MongoDB connection failed:', error.message);
-    next(new ApiError(503, 'Database connection failed'));
-  }
-});
   app.use('/api/auth', authRoutes);
   app.use('/api/employees', employeeRoutes);
   app.use('/api/departments', departmentRoutes);
